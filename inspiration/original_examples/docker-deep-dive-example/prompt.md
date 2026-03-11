@@ -1,0 +1,5 @@
+i want to finally understand docker. i understand *nix, bash/zsh, very well. and VMs pretty well. but containers always confuse me a bit.  i know they expose the host machine through an abstracted file system end environment.  but i always feel a little bit puzzled when working with them.  it’s like i’m missing some important foundation that would let me “fill in the gaps” by deriving instead of searching the internet.
+
+can you make me an interactive artifact which educates and tests me on what docker is and isn’t, what differentiates it from a VM, what relationship the process(es) and file(s) have between the docker stuff and the host machine?
+
+please build in the style of brilliant.org amazing pedagogy, where the interaction is rich and demonstrative, and the assessment, education, and interaction are nicely integrated.  it might take significant planning to figure out ur how each lesson should look.

@@ -1,0 +1,1 @@
+Please teach me about git merge and rebase operations.  I know how to *use* merges, but not rebases.  And I don’t understand what’s happening under the hood for either.  I’m reasonably familiar with git and branching.
