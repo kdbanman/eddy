@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGENNA Logo Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600;700;800;900&family=Cormorant+Garamond:wght@300;400;500;600;700&family=Crimson+Pro:wght@300;400;500;600;700;800;900&family=DM+Serif+Display&family=EB+Garamond:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;500;600;700&family=Merriweather:wght@300;400;700;900&family=Noto+Serif:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&family=Source+Serif+4:wght@300;400;500;600;700;800;900&family=Spectral:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0e0f13;
+      color: #c8c8c8;
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+    }
+
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    @media (min-width: 900px) {
+      .app { flex-direction: row; }
+    }
+
+    .controls {
+      background: #131419;
+      padding: 24px;
+      flex-shrink: 0;
+      border-bottom: 1px solid #232530;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 900px) {
+      .controls {
+        width: 280px;
+        border-bottom: none;
+        border-right: 1px solid #232530;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+      }
+    }
+
+    .controls h1 {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #e8e6e1;
+      margin-bottom: 24px;
+      letter-spacing: 0.05em;
+    }
+
+    .control-group { margin-bottom: 18px; }
+
+    .control-group label {
+      display: block;
+      font-size: 0.6rem;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 5px;
+    }
+
+    select {
+      width: 100%;
+      background: #1a1b22;
+      color: #c8c8c8;
+      border: 1px solid #2a2b35;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      outline: none;
+      cursor: pointer;
+    }
+    select:hover { border-color: #3a3b45; }
+
+    input[type="range"] { width: 100%; accent-color: #887760; margin-top: 2px; }
+
+    .range-val {
+      font-size: 0.65rem;
+      color: #887760;
+      margin-top: 1px;
+      text-align: right;
+    }
+
+    .color-row { display: flex; align-items: center; gap: 10px; }
+
+    .color-row input[type="color"] {
+      width: 36px; height: 26px;
+      border: 1px solid #2a2b35;
+      border-radius: 4px;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .color-hex {
+      font-size: 0.65rem;
+      color: #6b7280;
+    }
+
+    .preview-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      min-height: 500px;
+    }
+
+    .preview-frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .logo-n {
+      display: inline-block;
+      line-height: 1;
+      position: relative;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .logotype-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .logotype {
+      user-select: none;
+      line-height: 1;
+      text-align: center;
+    }
+
+    .divider { margin-top: 14px; margin-bottom: 10px; }
+
+    .font-label { text-align: center; line-height: 1; }
+
+    .copy-btn {
+      margin-top: 20px;
+      background: #1a1b22;
+      color: #c8c8c8;
+      border: 1px solid #2a2b35;
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #232530; border-color: #887760; color: #e8e6e1; }
+    .copy-btn.ok { border-color: #4a9484; color: #4a9484; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    var useState = React.useState;
+    var useEffect = React.useEffect;
+    var useCallback = React.useCallback;
+
+    var FONTS = [
+      'Playfair Display',
+      'Bodoni Moda',
+      'Cormorant Garamond',
+      'Crimson Pro',
+      'DM Serif Display',
+      'EB Garamond',
+      'Libre Baskerville',
+      'Lora',
+      'Merriweather',
+      'Noto Serif',
+      'Source Serif 4',
+      'Spectral',
+    ];
+
+    var WEIGHTS = [300, 400, 500, 600, 700, 800, 900];
+
+    /* ── measure the advance-width of "N" in a given font ── */
+    function measureN(font, weight, size) {
+      var c = document.createElement('canvas');
+      var ctx = c.getContext('2d');
+      ctx.font = weight + ' ' + size + 'px "' + font + '"';
+      return ctx.measureText('N').width;
+    }
+
+    function App() {
+      var _font      = useState('Playfair Display');
+      var _weight    = useState(400);
+      var _spacing   = useState(0);
+      var _logoSz    = useState(150);
+      var _typeSz    = useState(90);
+      var _overlap   = useState(50);
+      var _primary   = useState('#d8d2be');
+      var _secondary = useState('#887760');
+      var _bg        = useState('#17181b');
+      var _nw        = useState(0);
+      var _copied    = useState(false);
+
+      var font      = _font[0],      setFont      = _font[1];
+      var weight    = _weight[0],     setWeight    = _weight[1];
+      var spacing   = _spacing[0],    setSpacing   = _spacing[1];
+      var logoSz    = _logoSz[0],     setLogoSz    = _logoSz[1];
+      var typeSz    = _typeSz[0],     setTypeSz    = _typeSz[1];
+      var overlap   = _overlap[0],    setOverlap   = _overlap[1];
+      var primary   = _primary[0],    setPrimary   = _primary[1];
+      var secondary = _secondary[0],  setSecondary = _secondary[1];
+      var bg        = _bg[0],         setBg        = _bg[1];
+      var nw        = _nw[0],         setNw        = _nw[1];
+      var copied    = _copied[0],     setCopied    = _copied[1];
+
+      /* re-measure N on font / weight / size change */
+      useEffect(function () {
+        var spec = weight + ' ' + logoSz + 'px "' + font + '"';
+        document.fonts.load(spec).then(function () {
+          setNw(measureN(font, weight, logoSz));
+        });
+      }, [font, weight, logoSz]);
+
+      var overlapPx = nw * (overlap / 100);
+
+      /* ── copy to clipboard as 800×800 PNG ── */
+      var copyToClipboard = useCallback(function () {
+        var S = 800;
+        var canvas = document.createElement('canvas');
+        canvas.width = S; canvas.height = S;
+        var ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, S, S);
+
+        var cx = S / 2;
+        var logoFont = weight + ' ' + logoSz + 'px "' + font + '"';
+        ctx.font = logoFont;
+        var nW = ctx.measureText('N').width;
+        var oPx = nW * (overlap / 100);
+
+        /* vertical layout constants */
+        var logoY = S * 0.36;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        /* back N (secondary) */
+        ctx.fillStyle = secondary;
+        ctx.fillText('N', cx + (nW - oPx) / 2, logoY);
+
+        /* front N (primary, on top) */
+        ctx.fillStyle = primary;
+        ctx.fillText('N', cx - (nW - oPx) / 2, logoY);
+
+        /* logotype */
+        var typeFont = weight + ' ' + typeSz + 'px "' + font + '"';
+        ctx.font = typeFont;
+        if (typeof ctx.letterSpacing !== 'undefined') {
+          ctx.letterSpacing = spacing + 'px';
+        }
+        ctx.fillStyle = primary;
+        var typeY = logoY + logoSz * 0.55 + typeSz * 0.45 + 8;
+        ctx.fillText('AGENNA', cx, typeY);
+
+        var agW = ctx.measureText('AGENNA').width;
+
+        /* divider */
+        var lineY = typeY + typeSz * 0.4 + 14;
+        ctx.strokeStyle = secondary;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - agW / 2, lineY);
+        ctx.lineTo(cx + agW / 2, lineY);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        /* font label */
+        var lblSz = Math.max(14, Math.round(typeSz * 0.2));
+        ctx.font = '400 ' + lblSz + 'px "' + font + '"';
+        ctx.fillStyle = secondary;
+        ctx.globalAlpha = 0.6;
+        ctx.fillText('Font: ' + font, cx, lineY + lblSz + 10);
+        ctx.globalAlpha = 1;
+
+        if (typeof ctx.letterSpacing !== 'undefined') {
+          ctx.letterSpacing = '0px';
+        }
+
+        canvas.toBlob(function (blob) {
+          if (!blob) return;
+          navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]).then(function () {
+            setCopied(true);
+            setTimeout(function () { setCopied(false); }, 2000);
+          }).catch(function (err) {
+            console.error('Copy failed', err);
+            alert('Copy failed — browser may require a secure context (HTTPS) or user gesture.');
+          });
+        }, 'image/png');
+      }, [font, weight, spacing, logoSz, typeSz, overlap, primary, secondary, bg]);
+
+      /* ── render ── */
+      var fontCSS = '"' + font + '", serif';
+
+      return React.createElement('div', { className: 'app' },
+        /* ─── sidebar ─── */
+        React.createElement('div', { className: 'controls' },
+          React.createElement('h1', null, 'AGENNA Logo Explorer'),
+
+          ctrl('Font Family',
+            React.createElement('select', {
+              value: font,
+              onChange: function (e) { setFont(e.target.value); },
+            }, FONTS.map(function (f) {
+              return React.createElement('option', { key: f, value: f }, f);
+            }))
+          ),
+
+          ctrl('Font Weight',
+            React.createElement('select', {
+              value: weight,
+              onChange: function (e) { setWeight(Number(e.target.value)); },
+            }, WEIGHTS.map(function (w) {
+              return React.createElement('option', { key: w, value: w }, w);
+            }))
+          ),
+
+          slider('Character Spacing', spacing, -5, 40, 1, 'px', setSpacing),
+          slider('Logo Size (NN)', logoSz, 60, 300, 2, 'px', setLogoSz),
+          slider('Logotype Size', typeSz, 20, 160, 2, 'px', setTypeSz),
+          slider('N Overlap', overlap, 0, 100, 1, '%', setOverlap),
+
+          colorCtrl('Primary Color', primary, setPrimary),
+          colorCtrl('Secondary Color', secondary, setSecondary),
+          colorCtrl('Background', bg, setBg)
+        ),
+
+        /* ─── preview ─── */
+        React.createElement('div', { className: 'preview-area' },
+          React.createElement('div', {
+            className: 'preview-frame',
+            style: { background: bg },
+          },
+            /* logo mark */
+            React.createElement('div', {
+              style: { display: 'inline-block', position: 'relative', marginBottom: 8 },
+            },
+              /* back N */
+              React.createElement('span', {
+                className: 'logo-n',
+                style: {
+                  fontFamily: fontCSS,
+                  fontWeight: weight,
+                  fontSize: logoSz,
+                  color: secondary,
+                  zIndex: 1,
+                },
+              }, 'N'),
+              /* front N */
+              React.createElement('span', {
+                className: 'logo-n',
+                style: {
+                  fontFamily: fontCSS,
+                  fontWeight: weight,
+                  fontSize: logoSz,
+                  color: primary,
+                  marginLeft: -overlapPx,
+                  zIndex: 2,
+                },
+              }, 'N')
+            ),
+
+            /* logotype + divider + label */
+            React.createElement('div', { className: 'logotype-wrap' },
+              React.createElement('div', {
+                className: 'logotype',
+                style: {
+                  fontFamily: fontCSS,
+                  fontWeight: weight,
+                  fontSize: typeSz,
+                  color: primary,
+                  letterSpacing: spacing + 'px',
+                },
+              }, 'AGENNA'),
+
+              React.createElement('div', {
+                className: 'divider',
+                style: { height: 1, background: secondary, opacity: 0.4 },
+              }),
+
+              React.createElement('div', {
+                className: 'font-label',
+                style: {
+                  fontFamily: fontCSS,
+                  fontSize: Math.max(12, Math.round(typeSz * 0.18)),
+                  color: secondary,
+                  opacity: 0.6,
+                },
+              }, 'Font: ' + font)
+            )
+          ),
+
+          React.createElement('button', {
+            className: 'copy-btn' + (copied ? ' ok' : ''),
+            onClick: copyToClipboard,
+          }, copied ? 'Copied!' : 'Copy to Clipboard')
+        )
+      );
+    }
+
+    /* ── tiny helpers to reduce boilerplate ── */
+    function ctrl(label, child) {
+      return React.createElement('div', { className: 'control-group' },
+        React.createElement('label', null, label),
+        child
+      );
+    }
+
+    function slider(label, value, min, max, step, unit, setter) {
+      return ctrl(label,
+        React.createElement(React.Fragment, null,
+          React.createElement('input', {
+            type: 'range', min: min, max: max, step: step, value: value,
+            onChange: function (e) { setter(Number(e.target.value)); },
+          }),
+          React.createElement('div', { className: 'range-val' }, value + unit)
+        )
+      );
+    }
+
+    function colorCtrl(label, value, setter) {
+      return ctrl(label,
+        React.createElement('div', { className: 'color-row' },
+          React.createElement('input', {
+            type: 'color', value: value,
+            onChange: function (e) { setter(e.target.value); },
+          }),
+          React.createElement('span', { className: 'color-hex' }, value)
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(
+      React.createElement(App)
+    );
+  </script>
+</body>
+</html>
