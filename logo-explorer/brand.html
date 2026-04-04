@@ -209,6 +209,7 @@
       var _secondary = useState('#887760');
       var _bg        = useState('#17181b');
       var _nw        = useState(0);
+      var _typeNw    = useState(0);
       var _copied    = useState(false);
 
       var font      = _font[0],      setFont      = _font[1];
@@ -221,17 +222,26 @@
       var secondary = _secondary[0],  setSecondary = _secondary[1];
       var bg        = _bg[0],         setBg        = _bg[1];
       var nw        = _nw[0],         setNw        = _nw[1];
+      var typeNw    = _typeNw[0],     setTypeNw    = _typeNw[1];
       var copied    = _copied[0],     setCopied    = _copied[1];
 
       /* re-measure N on font / weight / size change */
       useEffect(function () {
-        var spec = weight + ' ' + logoSz + 'px "' + font + '"';
-        document.fonts.load(spec).then(function () {
+        var specLogo = weight + ' ' + logoSz + 'px "' + font + '"';
+        var specType = weight + ' ' + typeSz + 'px "' + font + '"';
+        Promise.all([
+          document.fonts.load(specLogo),
+          document.fonts.load(specType),
+        ]).then(function () {
           setNw(measureN(font, weight, logoSz));
+          setTypeNw(measureN(font, weight, typeSz));
         });
-      }, [font, weight, logoSz]);
+      }, [font, weight, logoSz, typeSz]);
 
       var overlapPx = nw * (overlap / 100);
+      var typeOverlapPx = typeNw * (overlap / 100);
+      /* clip-path inset % from left — reveals only the right portion of N1 */
+      var clipPct = Math.max(0, (1 - overlap / 200) * 100);
 
       /* ── copy to clipboard as 800×800 PNG ── */
       var copyToClipboard = useCallback(function () {
@@ -252,28 +262,72 @@
         /* vertical layout constants */
         var logoY = S * 0.36;
 
-        ctx.textAlign = 'center';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
 
-        /* back N (secondary) */
-        ctx.fillStyle = secondary;
-        ctx.fillText('N', cx + (nW - oPx) / 2, logoY);
+        var pairW = 2 * nW - oPx;
+        var n1Left = cx - pairW / 2;
+        var n2Left = n1Left + nW - oPx;
 
-        /* front N (primary, on top) */
+        /* L1: primary N (back) */
         ctx.fillStyle = primary;
-        ctx.fillText('N', cx - (nW - oPx) / 2, logoY);
+        ctx.fillText('N', n1Left, logoY);
+        /* L2: secondary N (middle) */
+        ctx.fillStyle = secondary;
+        ctx.fillText('N', n2Left, logoY);
+        /* L3: primary N right-clipped (interleave) */
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(n1Left + nW - oPx / 2, 0, S, S);
+        ctx.clip();
+        ctx.fillStyle = primary;
+        ctx.fillText('N', n1Left, logoY);
+        ctx.restore();
 
-        /* logotype */
+        /* logotype — drawn char-by-char so NN gets the overlap */
         var typeFont = weight + ' ' + typeSz + 'px "' + font + '"';
         ctx.font = typeFont;
-        if (typeof ctx.letterSpacing !== 'undefined') {
-          ctx.letterSpacing = spacing + 'px';
-        }
-        ctx.fillStyle = primary;
-        var typeY = logoY + logoSz * 0.55 + typeSz * 0.45 + 8;
-        ctx.fillText('AGENNA', cx, typeY);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
 
-        var agW = ctx.measureText('AGENNA').width;
+        var cA = ctx.measureText('A').width;
+        var cG = ctx.measureText('G').width;
+        var cE = ctx.measureText('E').width;
+        var cN = ctx.measureText('N').width;
+        var tOPx = cN * (overlap / 100);
+
+        /* total logotype width: A+sp G+sp E+sp (2N-overlap)+sp A */
+        var sp = spacing;
+        var nnPairW = 2 * cN - tOPx;
+        var totalTypeW = cA + sp + cG + sp + cE + sp + nnPairW + sp + cA;
+
+        var typeY = logoY + logoSz * 0.55 + typeSz * 0.45 + 8;
+        var tx = cx - totalTypeW / 2;
+
+        ctx.fillStyle = primary;
+        ctx.fillText('A', tx, typeY); tx += cA + sp;
+        ctx.fillText('G', tx, typeY); tx += cG + sp;
+        ctx.fillText('E', tx, typeY); tx += cE + sp;
+        /* L1: primary N (back) */
+        ctx.fillStyle = primary;
+        ctx.fillText('N', tx, typeY);
+        /* L2: secondary N (middle) */
+        ctx.fillStyle = secondary;
+        ctx.fillText('N', tx + cN - tOPx, typeY);
+        /* L3: primary N right-clipped (interleave) */
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(tx + cN - tOPx / 2, 0, S, S);
+        ctx.clip();
+        ctx.fillStyle = primary;
+        ctx.fillText('N', tx, typeY);
+        ctx.restore();
+        tx += nnPairW + sp;
+        /* final A */
+        ctx.fillStyle = primary;
+        ctx.fillText('A', tx, typeY);
+
+        var agW = totalTypeW;
 
         /* divider */
         var lineY = typeY + typeSz * 0.4 + 14;
@@ -293,10 +347,6 @@
         ctx.globalAlpha = 0.6;
         ctx.fillText('Font: ' + font, cx, lineY + lblSz + 10);
         ctx.globalAlpha = 1;
-
-        if (typeof ctx.letterSpacing !== 'undefined') {
-          ctx.letterSpacing = '0px';
-        }
 
         canvas.toBlob(function (blob) {
           if (!blob) return;
@@ -354,31 +404,46 @@
             className: 'preview-frame',
             style: { background: bg },
           },
-            /* logo mark */
+            /* logo mark — 3 layers for interleaved NN */
             React.createElement('div', {
-              style: { display: 'inline-block', position: 'relative', marginBottom: 8 },
+              style: {
+                display: 'inline-block',
+                position: 'relative',
+                width: 2 * nw - overlapPx,
+                marginBottom: 8,
+              },
             },
-              /* back N */
+              /* hidden N for height + baseline */
               React.createElement('span', {
-                className: 'logo-n',
                 style: {
-                  fontFamily: fontCSS,
-                  fontWeight: weight,
-                  fontSize: logoSz,
-                  color: secondary,
-                  zIndex: 1,
+                  visibility: 'hidden',
+                  fontFamily: fontCSS, fontWeight: weight, fontSize: logoSz,
+                  lineHeight: 1, userSelect: 'none',
                 },
               }, 'N'),
-              /* front N */
+              /* L1: primary N (back) */
               React.createElement('span', {
-                className: 'logo-n',
                 style: {
-                  fontFamily: fontCSS,
-                  fontWeight: weight,
-                  fontSize: logoSz,
-                  color: primary,
-                  marginLeft: -overlapPx,
-                  zIndex: 2,
+                  position: 'absolute', top: 0, left: 0,
+                  fontFamily: fontCSS, fontWeight: weight, fontSize: logoSz,
+                  color: primary, zIndex: 1, lineHeight: 1,
+                },
+              }, 'N'),
+              /* L2: secondary N (middle) */
+              React.createElement('span', {
+                style: {
+                  position: 'absolute', top: 0, left: nw - overlapPx,
+                  fontFamily: fontCSS, fontWeight: weight, fontSize: logoSz,
+                  color: secondary, zIndex: 2, lineHeight: 1,
+                },
+              }, 'N'),
+              /* L3: primary N right-clipped (top — interleave) */
+              React.createElement('span', {
+                style: {
+                  position: 'absolute', top: 0, left: 0,
+                  fontFamily: fontCSS, fontWeight: weight, fontSize: logoSz,
+                  color: primary, zIndex: 3, lineHeight: 1,
+                  clipPath: 'inset(0 0 0 ' + clipPct + '%)',
                 },
               }, 'N')
             ),
@@ -391,10 +456,46 @@
                   fontFamily: fontCSS,
                   fontWeight: weight,
                   fontSize: typeSz,
-                  color: primary,
-                  letterSpacing: spacing + 'px',
+                  lineHeight: 1,
+                  display: 'inline-flex',
+                  alignItems: 'baseline',
                 },
-              }, 'AGENNA'),
+              },
+                /* AGE */
+                React.createElement('span', {
+                  style: { color: primary, letterSpacing: spacing + 'px' },
+                }, 'AGE'),
+                /* NN with overlap — 3-layer interleave */
+                React.createElement('span', {
+                  style: {
+                    display: 'inline-block',
+                    position: 'relative',
+                    width: 2 * typeNw - typeOverlapPx,
+                  },
+                },
+                  /* hidden N for baseline */
+                  React.createElement('span', {
+                    style: { visibility: 'hidden', lineHeight: 1 },
+                  }, 'N'),
+                  /* L1: primary (back) */
+                  React.createElement('span', {
+                    style: { position: 'absolute', top: 0, left: 0, color: primary, zIndex: 1, lineHeight: 1 },
+                  }, 'N'),
+                  /* L2: secondary (middle) */
+                  React.createElement('span', {
+                    style: { position: 'absolute', top: 0, left: typeNw - typeOverlapPx, color: secondary, zIndex: 2, lineHeight: 1 },
+                  }, 'N'),
+                  /* L3: primary right-clipped (top — interleave) */
+                  React.createElement('span', {
+                    style: { position: 'absolute', top: 0, left: 0, color: primary, zIndex: 3, lineHeight: 1,
+                             clipPath: 'inset(0 0 0 ' + clipPct + '%)' },
+                  }, 'N')
+                ),
+                /* final A */
+                React.createElement('span', {
+                  style: { color: primary, marginLeft: spacing },
+                }, 'A')
+              ),
 
               React.createElement('div', {
                 className: 'divider',
