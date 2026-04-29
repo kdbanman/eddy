@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NN Logo Concept Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #090b10;
+      color: #e8e6e1;
+      font-family: 'Crimson Pro', Georgia, serif;
+      min-height: 100vh;
+      padding: 48px 24px;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .page-title {
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 2.25rem;
+      font-weight: 600;
+      color: #e8e6e1;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .page-subtitle {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      font-size: 0.75rem;
+      color: #6b7280;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .concepts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 40px;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 680px) {
+      .concepts-grid {
+        grid-template-columns: 1fr 1fr;
+        max-width: 640px;
+      }
+    }
+
+    .concept-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .svg-frame {
+      background: #0f1117;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .svg-frame svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .concept-meta {
+      margin-top: 16px;
+      text-align: center;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .concept-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: #2d7a6a;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 4px;
+    }
+
+    .concept-name {
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #e8e6e1;
+      margin-bottom: 6px;
+    }
+
+    .concept-desc {
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 0.85rem;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .slider-section {
+      margin-top: 16px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .slider-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: #6b7280;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #2d7a6a;
+    }
+
+    .overlap-zone {
+      margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: #2d7a6a;
+      text-align: center;
+      letter-spacing: 0.06em;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React;
+
+    /* ── N anatomy constants ── */
+    const SW = 18;    // stroke width
+    const NW = 70;    // total N width
+    const NH = 180;   // total N height
+    const SO = 6;     // serif overhang per side
+    const SH = 4;     // serif height
+    const TY = 40;    // top y
+    const BY = TY + NH; // 220
+
+    const STROKE = '#e8e6e1';
+    const TEAL1  = '#2d7a6a';
+    const TEAL2  = '#4a9484';
+
+    /* ── Helper: serif pair (top + bottom) for one vertical ── */
+    function Serifs({ vx, color }) {
+      const sx = vx - SO;
+      const sw = SW + 2 * SO;
+      return (
+        <g>
+          <rect x={sx} y={TY} width={sw} height={SH} fill={color} />
+          <rect x={sx} y={BY - SH} width={sw} height={SH} fill={color} />
+        </g>
+      );
+    }
+
+    /* ── Full N shape at horizontal position nx ── */
+    function NLetter({ nx, color, opacity }) {
+      const lx = nx;
+      const rx = nx + NW - SW;
+      const diagPts = [lx, TY, lx + SW, TY, rx + SW, BY, rx, BY].join(' ');
+      return (
+        <g opacity={opacity}>
+          <rect x={lx} y={TY} width={SW} height={NH} fill={color} />
+          <rect x={rx} y={TY} width={SW} height={NH} fill={color} />
+          <polygon points={diagPts} fill={color} />
+          <Serifs vx={lx} color={color} />
+          <Serifs vx={rx} color={color} />
+        </g>
+      );
+    }
+    NLetter.defaultProps = { color: STROKE, opacity: 1 };
+
+    /* ═══════════════════════════════════════════
+       Concept 1 — Shared-Stroke Ligature
+       3 verticals, 2 diagonals
+       ═══════════════════════════════════════════ */
+    function Concept1() {
+      const totalW = 2 * (NW - SW) + SW; // 122
+      const x0 = (260 - totalW) / 2;     // 69
+      const v1 = x0;
+      const v2 = x0 + NW - SW;           // shared stroke
+      const v3 = x0 + 2 * (NW - SW);
+
+      const d1 = [v1, TY, v1 + SW, TY, v2 + SW, BY, v2, BY].join(' ');
+      const d2 = [v2, TY, v2 + SW, TY, v3 + SW, BY, v3, BY].join(' ');
+
+      return (
+        <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          <rect x={v1} y={TY} width={SW} height={NH} fill={STROKE} />
+          <rect x={v2} y={TY} width={SW} height={NH} fill={STROKE} />
+          <rect x={v3} y={TY} width={SW} height={NH} fill={STROKE} />
+          <polygon points={d1} fill={STROKE} />
+          <polygon points={d2} fill={STROKE} />
+          <Serifs vx={v1} color={STROKE} />
+          <Serifs vx={v2} color={STROKE} />
+          <Serifs vx={v3} color={STROKE} />
+        </svg>
+      );
+    }
+
+    /* ═══════════════════════════════════════════
+       Concept 14 — Extended Diagonal
+       4 verticals, 1 continuous diagonal
+       ═══════════════════════════════════════════ */
+    function Concept14() {
+      const gap = 14;
+      const totalW = 2 * NW + gap; // 154
+      const x0 = (260 - totalW) / 2; // 53
+      const n1 = x0;
+      const n2 = x0 + NW + gap;
+
+      // One long diagonal from top-left of N1 to bottom-right of N2
+      const longDiag = [
+        n1, TY,
+        n1 + SW, TY,
+        n2 + NW, BY,
+        n2 + NW - SW, BY
+      ].join(' ');
+
+      return (
+        <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          <polygon points={longDiag} fill={STROKE} />
+          {/* N1 verticals */}
+          <rect x={n1} y={TY} width={SW} height={NH} fill={STROKE} />
+          <rect x={n1 + NW - SW} y={TY} width={SW} height={NH} fill={STROKE} />
+          {/* N2 verticals */}
+          <rect x={n2} y={TY} width={SW} height={NH} fill={STROKE} />
+          <rect x={n2 + NW - SW} y={TY} width={SW} height={NH} fill={STROKE} />
+          {/* N1 serifs */}
+          <Serifs vx={n1} color={STROKE} />
+          <Serifs vx={n1 + NW - SW} color={STROKE} />
+          {/* N2 serifs */}
+          <Serifs vx={n2} color={STROKE} />
+          <Serifs vx={n2 + NW - SW} color={STROKE} />
+        </svg>
+      );
+    }
+
+    /* ═══════════════════════════════════════════
+       Concept 16 — Counter Color Mark
+       Teal-filled counter triangles behind strokes
+       ═══════════════════════════════════════════ */
+    function Concept16() {
+      const gap = 14;
+      const totalW = 2 * NW + gap;
+      const x0 = (260 - totalW) / 2;
+      const n1 = x0;
+      const n2 = x0 + NW + gap;
+
+      // Where the diagonal's right edge meets the right vertical's left edge
+      const yUpper = Math.round(TY + NH * (NW - 2 * SW) / (NW - SW)); // ~158
+      // Where the diagonal's left edge meets the left vertical's right edge
+      const yLower = Math.round(TY + NH * SW / (NW - SW));             // ~102
+
+      function CounterTriangles({ nx, teal }) {
+        const inner_l = nx + SW;       // right edge of left vertical
+        const inner_r = nx + NW - SW;  // left edge of right vertical
+        const upper = [inner_l, TY, inner_r, TY, inner_r, yUpper].join(' ');
+        const lower = [inner_l, yLower, inner_l, BY, inner_r, BY].join(' ');
+        return (
+          <g>
+            <polygon points={upper} fill={teal} />
+            <polygon points={lower} fill={teal} />
+          </g>
+        );
+      }
+
+      return (
+        <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          {/* Counter fills FIRST (behind strokes) */}
+          <CounterTriangles nx={n1} teal={TEAL1} />
+          <CounterTriangles nx={n2} teal={TEAL2} />
+          {/* Letter strokes ON TOP */}
+          <NLetter nx={n1} />
+          <NLetter nx={n2} />
+        </svg>
+      );
+    }
+
+    /* ═══════════════════════════════════════════
+       Concept 17 — Variable Overlap (Interactive)
+       Two N's with slider-controlled horizontal offset
+       ═══════════════════════════════════════════ */
+    function getZoneLabel(pct) {
+      if (pct <= 20) return 'Normal spacing';
+      if (pct <= 45) return 'Slight overlap';
+      if (pct <= 69) return 'Heavy overlap';
+      if (pct <= 82) return '\u2248 Blackboard bold \u2115';
+      return 'Superimposed';
+    }
+
+    function Concept17() {
+      const [overlap, setOverlap] = useState(0);
+      const gap = 20;
+      const f = overlap / 100;
+
+      // Distance between N1 left edge and N2 left edge
+      const D = (NW + gap) * (1 - f);
+      const totalW = D + NW;
+      const n1x = (260 - totalW) / 2;
+      const n2x = n1x + D;
+
+      return (
+        <div className="concept-card">
+          <div className="svg-frame">
+            <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+              {/* N2 behind at lower opacity */}
+              <NLetter nx={n2x} color={STROKE} opacity={0.45} />
+              {/* N1 in front at higher opacity */}
+              <NLetter nx={n1x} color={STROKE} opacity={0.87} />
+            </svg>
+          </div>
+          <div className="slider-section">
+            <div className="slider-labels">
+              <span className="slider-label">apart</span>
+              <span className="slider-label">merged</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={overlap}
+              onChange={function(e) { setOverlap(Number(e.target.value)); }}
+            />
+            <div className="overlap-zone">{getZoneLabel(overlap)}</div>
+          </div>
+          <div className="concept-meta">
+            <div className="concept-number">Concept 17</div>
+            <div className="concept-name">Variable Overlap</div>
+            <div className="concept-desc">
+              Two N's slide from side-by-side to superimposed.
+              At ~75%, the doubled stroke reads as blackboard bold &#x2115;.
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ── Card wrapper for static concepts ── */
+    function Card({ number, name, desc, children }) {
+      return (
+        <div className="concept-card">
+          <div className="svg-frame">
+            {children}
+          </div>
+          <div className="concept-meta">
+            <div className="concept-number">Concept {number}</div>
+            <div className="concept-name">{name}</div>
+            <div className="concept-desc">{desc}</div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ── App ── */
+    function App() {
+      return (
+        <div>
+          <div className="page-header">
+            <h1 className="page-title">NN Logo Explorer</h1>
+            <p className="page-subtitle">Four concepts &middot; Serif &times; Monospace</p>
+          </div>
+          <div className="concepts-grid">
+            <Card
+              number="1"
+              name="Shared-Stroke Ligature"
+              desc="3 verticals, 2 diagonals &mdash; adjacent strokes merge into one unified glyph."
+            >
+              <Concept1 />
+            </Card>
+
+            <Card
+              number="14"
+              name="Extended Diagonal"
+              desc="4 vertical pillars, 1 continuous diagonal slashing across the full width."
+            >
+              <Concept14 />
+            </Card>
+
+            <Card
+              number="16"
+              name="Counter Color Mark"
+              desc="Teal fills in the triangular counter spaces, drawn behind the letter strokes."
+            >
+              <Concept16 />
+            </Card>
+
+            {/* Concept 17 manages its own card (needs slider) */}
+            <Concept17 />
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
